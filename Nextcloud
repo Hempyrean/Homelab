@@ -1,0 +1,50 @@
+version: '3.8'
+
+
+services:
+  db:
+    image: mariadb:10.6
+    container_name: nextcloud_db
+    restart: unless-stopped
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    volumes:
+      - /volume1/docker/nextcloud/db:/var/lib/mysql # Adjust this path to your NAS volume
+    environment:
+      MYSQL_ROOT_PASSWORD: <YOUR_MYSQL_ROOT_PASSWORD> # Change this to a strong password
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: <YOUR_NEXTCLOUD_DB_PASSWORD> # Change this to a strong password
+
+
+  app:
+    image: nextcloud:latest
+    container_name: nextcloud_app
+    restart: unless-stopped
+    volumes:
+      - /volume1/docker/nextcloud/data:/var/www/html/data # Adjust this path to your NAS volume
+      - /volume1/docker/nextcloud/config:/var/www/html/config # Adjust this path to your NAS volume
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      PUID: 1000 # Your User ID
+      PGID: 100 # Your Group ID
+      NEXTCLOUD_TRUSTED_DOMAINS: <YOUR_NAS_IP_OR_DOMAIN> # e.g., 192.168.1.100 or your.domain.com
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: <YOUR_NEXTCLOUD_DB_PASSWORD> # Use the same password as above
+      MYSQL_HOST: db # This matches the service name of the database container
+      TZ: America/Vancouver # Adjust to your timezone
+    ports:
+      - 8080:80 # Corrected: Needs host_port:container_port
+    depends_on:
+      - db
+
+
+  # Optional: Redis for Nextcloud performance
+  redis:
+    image: redis:latest
+    container_name: nextcloud_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass <YOUR_REDIS_PASSWORD> # Corrected: Entire command string quoted
+    volumes:
+      - /volume1/docker/nextcloud/redis:/data # Adjust this path to your NAS volume
